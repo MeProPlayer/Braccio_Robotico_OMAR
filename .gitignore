@@ -1,0 +1,6 @@
+# We need to ignore this stuff
+Firmware/build/
+Firmware/sdkconfig.old
+Firmware/.cache/
+Firmware/.vscode/
+Firmware/.clangd
