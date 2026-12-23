@@ -20,7 +20,7 @@ typedef enum : u8 {
     APB_CLK,
     RC_FAST_CLK,
     XTAL_CLK,
-    CLK_COUNT = XTAL_CLK
+    CLK_COUNT,
 } clk_mode_et;
 
 const u32 INPUT_FREQ[CLK_COUNT + 1] = {

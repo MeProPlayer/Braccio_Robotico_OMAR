@@ -1,7 +1,7 @@
 #include "s3_gpio.h"
 #include "types.h"
 
-void gpio_set_reg(gpio_reg_st *reg, io_mux_reg_st *io_reg, const reg_type_et rtype, gpio_pin_t pin) {
+void gpio_init(gpio_reg_st *reg, io_mux_reg_st *io_reg, const reg_type_et rtype, gpio_pin_t pin) {
     if (!reg || pin > NUM_PINS || rtype > REG_COUNT)
         return;
     

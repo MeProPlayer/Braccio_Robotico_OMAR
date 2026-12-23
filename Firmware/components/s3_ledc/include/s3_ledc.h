@@ -93,27 +93,23 @@ typedef struct {
 
 #define LEDC_TIMERx_PARA_UP 25
 
-/*
- * To use the LED PWM peripheral, the APB_CLK signal to the LED PWM has to
- * be enabled. The APB_CLK signal to LED PWM can be enabled by setting the SYSTEM_LEDC_CLK_EN field in
- * the register SYSTEM_PERIP_CLK_EN0_REG and be reset via software by setting the SYSTEM_LEDC_RST field
- * in the register SYSTEM_PERIP_RST_EN0_REG.
- * • APB_CLK: Set LEDC_APB_CLK_SEL[1:0] to 1
- * • RC_FAST_CLK: Set LEDC_APB_CLK_SEL[1:0] to 2
- * • XTAL_CLK: Set LEDC_APB_CLK_SEL[1:0] to 3
- * 
- * 1 - Timer Configuration by specifying the PWM signal's frequency and duty cycle resolution.
- * 2 - Channel Configuration by associating it with the timer and GPIO to output the PWM signal.
- * 3 - Change PWM Signal that drives the output in order to change LED's intensity. This can be
- *     done under the full control of software or with hardware fading functions.
- */
+#define LEDC_PARA_UP_CHn 4
+#define LEDC_IDLE_LV_CHn 3
+
+#define LEDC_HPOINT_CHn 0
+
+#define LEDC_DUTY_CHn 0
+
+#define LEDC_SIG_OUT_EN_CHn 2
 
 // Output signal in Table 6.11-1, 73 - 80. (we'll use offsets)
 #define ledc_ls_sig_out0 73
 
 bool ledc_init(led_pwm_controller_st *reg, system_reg_st *sys_reg, const channel_et channel, const ledc_duty_res_et duty_res, const clk_mode_et clk_mode, const timer_ch_et timer_sel_ch, const u32 fpwm);
-bool ledc_bind(led_pwm_controller_st *reg, gpio_reg_st *gpio_reg, io_mux_reg_st *io_mux_reg, const channel_et channel, output_mode_et output_mode, drive_pin_strenght_et drive_strenght, const gpio_pin_t pin); // Should probably be called after gpio_init
-bool ledc_set_duty(led_pwm_controller_st *reg, const channel_et channel, const u8 duty_percentage); // Used to dinamically change the duty
-
+bool ledc_bind(led_pwm_controller_st *reg, gpio_reg_st *gpio_reg, io_mux_reg_st *io_mux_reg, const channel_et channel, output_mode_et output_mode, drive_pin_strenght_et drive_strenght, const gpio_pin_t pin); // Should be called after gpio_init
+bool ledc_set_hpoint(led_pwm_controller_st *reg, const channel_et channel, const u16 hpoint);
+bool ledc_set_duty(led_pwm_controller_st *reg, const channel_et channel, const u8 duty_percentage);
+bool ledc_set_idle_lv(led_pwm_controller_st *reg, const channel_et channel, state_et state);
+bool ledc_set_sig_out(led_pwm_controller_st *reg, const channel_et channel, state_et state);
 
 #endif

@@ -8,7 +8,8 @@
 typedef enum : u8 {
     REG_INPUT,
     REG_OUTPUT,
-    REG_COUNT = REG_OUTPUT
+    REG_COUNT,
+    REG_OUTPUT,
 } reg_type_et;
 
 typedef enum : u8 {

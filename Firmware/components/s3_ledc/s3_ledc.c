@@ -1,14 +1,11 @@
 #include "s3_ledc.h"
-#include <math.h>
 
 /* 
- * MISSING:
- * 35.3.3 PWM Generators
- * 35.3.4 Duty Cycle Fading
+ * Ship it to prod, we'll test it later.
  */
 
 bool ledc_init(led_pwm_controller_st *reg, system_reg_st *sys_reg, const channel_et channel, const ledc_duty_res_et duty_res, const clk_mode_et clk_mode, const timer_ch_et timer_sel_ch, const u32 fpwm) {
-    if (!reg || !sys_reg || channel > CHANNEL_COUNT || clk_mode > CLK_COUNT || timer_sel_ch > TIMER_CH_TIMER_COUNT)
+    if (!reg || !sys_reg || channel >= CHANNEL_COUNT || clk_mode >= CLK_COUNT || timer_sel_ch >= TIMER_CH_TIMER_COUNT)
         return false;
 
     sys_reg->PERIP_CLK_EN0 |= (1U << SYSTEM_LEDC_CLK_EN);
@@ -17,16 +14,20 @@ bool ledc_init(led_pwm_controller_st *reg, system_reg_st *sys_reg, const channel
     reg->CONF_REG &= ~(3U << LEDC_APB_CLK_SEL);
     reg->CONF_REG |= ((u8)clk_mode << LEDC_APB_CLK_SEL);
 
+    reg->CH[channel].HPOINT &= ~(0x3FFF << LEDC_HPOINT_CHn);
+
     reg->TIMER[channel].CONF &= ~(0x3FFFFF << LEDC_TIMERx_DUTY_RES);
     reg->TIMER[channel].CONF |= (duty_res << LEDC_TIMERx_DUTY_RES);
  
-    const u32 LEDC_CLK_DIV_mask = INPUT_FREQ[clk_mode] / (fpwm * (u32)(1U << duty_res));
+    const u32 LEDC_CLK_DIV_mask = INPUT_FREQ[clk_mode] / (fpwm * (u16)(1U << duty_res));
     const u32 A_offset = 8;
 
     reg->TIMER[channel].CONF |= (LEDC_CLK_DIV_mask << (LED_CLK_DIV_TIMERx + A_offset));
 
     reg->CH[channel].CONF0 &= ~(3U << LEDC_TIMER_SEL_CHn);
     reg->CH[channel].CONF0 |= ((u8)timer_sel_ch << LEDC_TIMER_SEL_CHn);
+    
+    reg->CH[channel].CONF0 |= (1U << LEDC_PARA_UP_CHn);
 
     reg->CH[channel].CONF0 |= (1U << LEDC_OVF_CNT_EN_CHn);
     reg->INT_ENA |= (1U << (LEDC_OVF_CNT_CH0_INT_ENA + channel));
@@ -37,8 +38,18 @@ bool ledc_init(led_pwm_controller_st *reg, system_reg_st *sys_reg, const channel
 }
 
 bool ledc_bind(led_pwm_controller_st *reg, gpio_reg_st *gpio_reg, io_mux_reg_st *io_mux_reg, const channel_et channel, output_mode_et output_mode, drive_pin_strenght_et drive_strenght, const gpio_pin_t pin) {
-    if (!reg || !gpio_reg || !io_mux_reg || channel > CHANNEL_COUNT || output_mode > OUTPUT_COUNT || drive_strenght > DRIVE_PIN_COUNT || pin > GPIO_PIN_48 || pin > GPIO_PIN_21 || pin < GPIO_PIN_26)
-        return false;gpio_reg->FUNC_OUT_SEL_CFG[pin] &= ~(0x1FF << GPIO_FUNCx_OUT_SEL);
+    if (!reg || !gpio_reg || !io_mux_reg || channel >= CHANNEL_COUNT || output_mode >= OUTPUT_COUNT || drive_strenght >= DRIVE_PIN_COUNT || pin > GPIO_PIN_48 || pin > GPIO_PIN_21 || pin < GPIO_PIN_26)
+        return false;
+        
+    gpio_reg->FUNC_OUT_SEL_CFG[pin] &= ~(0x1FF << GPIO_FUNCx_OUT_SEL);
+    
+    /*
+     * ERR_CHECK(!reg || !gpio_reg || !io_mux_reg,                               ERROR_INVALID_REG);
+     * ERR_CHECK(channel > CHANNEL_COUNT,                                        ERROR_INVALID_CHANNEL);
+     * ERR_CHECK(output_mode > OUTPUT_COUNT || drive_strenght > DRIVE_PIN_COUNT, ERROR_INVALID_VALUE);
+     * ERR_CHECK(pin > GPIO_PIN_48 || pin > GPIO_PIN_21 || pin < GPIO_PIN_26,    ERROR_INVALID_GPIO);
+     */
+
     gpio_reg->FUNC_OUT_SEL_CFG[pin] |= ((ledc_ls_sig_out0 + channel) << GPIO_FUNCx_OUT_SEL);
 
     gpio_reg->FUNC_OUT_SEL_CFG[pin] &= ~(1U << GPIO_FUNCx_OEN_SEL);
@@ -68,11 +79,69 @@ bool ledc_bind(led_pwm_controller_st *reg, gpio_reg_st *gpio_reg, io_mux_reg_st 
     return true;
 }
 
-bool ledc_set_duty(led_pwm_controller_st *reg, const channel_et channel, const u8 duty_percentage) {
-    if (!reg || channel > CHANNEL_COUNT || duty_percentage > 100)
+bool ledc_set_hpoint(led_pwm_controller_st *reg, const channel_et channel, const u16 hpoint) {
+    if (!reg || channel >= CHANNEL_COUNT || hpoint > 0x3FFF)
         return false;
 
+    reg->CH[channel].HPOINT &= ~(0x3FFF << LEDC_HPOINT_CHn);
+    reg->CH[channel].HPOINT |= (hpoint << LEDC_HPOINT_CHn);
+
+    reg->CH[channel].CONF0 |= (1U << LEDC_PARA_UP_CHn);
+
+    return true;
+}
+
+bool ledc_set_duty(led_pwm_controller_st *reg, const channel_et channel, const u8 duty_percentage) {
+    if (!reg || channel >= CHANNEL_COUNT || duty_percentage > 100)
+        return false;
+
+    const u32 duty_res = (reg->TIMER[channel].CONF >> LEDC_TIMERx_DUTY_RES) & 0x0F;
+    const u16 duty_bits = (duty_percentage * (u16)(1U << duty_res)) / 100;
     
+    reg->CH[channel].DUTY &= ~(0x3FFF << LEDC_DUTY_CHn);
+    reg->CH[channel].DUTY |= (duty_bits << LEDC_DUTY_CHn);
+
+    reg->CH[channel].CONF0 |= (1U << LEDC_PARA_UP_CHn);
+
+    return true;
+}
+
+bool ledc_set_idle_lv(led_pwm_controller_st *reg, const channel_et channel, state_et state) {
+    if (!reg || channel > CHANNEL_COUNT || state >= STATE_COUNT)
+        return false;
+
+    switch(state) {
+    case STATE_HIGH:
+        reg->CH[channel].CONF0 |= (1U << LEDC_IDLE_LV_CHn);
+        break;
+
+    case STATE_LOW:
+        reg->CH[channel].CONF0 &= ~(1U << LEDC_IDLE_LV_CHn);
+        break;
+
+    default: break;
+    }
+
+    return true;
+}
+
+bool ledc_set_sig_out(led_pwm_controller_st *reg, const channel_et channel, state_et state) {
+    if (!reg || channel > CHANNEL_COUNT || state >= STATE_COUNT)
+        return false;
+
+    switch(state) {
+    case STATE_HIGH:
+        reg->CH[channel].CONF0 |= (1U << LEDC_SIG_OUT_EN_CHn);
+        break;
+
+    case STATE_LOW:
+        reg->CH[channel].CONF0 &= ~(1U << LEDC_SIG_OUT_EN_CHn);
+        break;
+
+    default: break;
+    }
+    
+    reg->CH[channel].CONF0 |= (1U << LEDC_PARA_UP_CHn);
 
     return true;
 }
