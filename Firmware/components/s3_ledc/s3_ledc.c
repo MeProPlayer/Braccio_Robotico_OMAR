@@ -1,5 +1,4 @@
 #include "s3_ledc.h"
-#include "esp_log.h"
 
 /* 
  * Ship it to prod, we'll test it later.

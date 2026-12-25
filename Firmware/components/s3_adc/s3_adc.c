@@ -68,7 +68,7 @@ analog_t adc_read(sens_sar_st *reg, gpio_pin_t pin) {
 }
 
 analog_t adc_read_samples(sens_sar_st *reg, gpio_pin_t pin, const u16 samples) {
-    if (!reg || pin < GPIO_PIN_1 || pin > GPIO_PIN_20)
+    if (!reg || pin < GPIO_PIN_1 || pin > GPIO_PIN_20 || samples > 15)
         return 0;
 
     volatile u32 *adc_reg = NULL;
@@ -88,6 +88,7 @@ analog_t adc_read_samples(sens_sar_st *reg, gpio_pin_t pin, const u16 samples) {
 
         value += (*adc_reg >> SENS_MEASn_DATA_SAR) & 0x0FFF;
     }
+    analog_t val_avg = value / (f32)samples;
 
-    return value / samples;
+    return val_avg;
 }

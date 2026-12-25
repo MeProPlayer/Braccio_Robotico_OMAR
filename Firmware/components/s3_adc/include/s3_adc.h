@@ -29,7 +29,7 @@ typedef struct {
     volatile u32       IO_SAR_I2C_IO;    // 0x00E4
 } rtc_reg_st;
 
-#define RTC ((struct rtc_reg *)(0x60008400))
+#define RTC ((rtc_reg_st *)(0x60008400))
 
 #define RTC_IO_RTC_PADn_MUX_SEL 19
 #define RTC_IO_RTC_PADn_FUN_IE  13
@@ -87,6 +87,12 @@ typedef struct {
 #define SENS_FORCE_XPD_SAR 29
 
 #define SENS_SARn_DIG_FORCE 31
+
+// Espriff wasn't kind enough to explain the Vref part in the TRM
+#define ADC_NORM(raw, offset, mult) (mult * (raw - offset))
+
+#define ADC_OFFSET_12dB 1980 // temporary, will configure in the actual registers
+#define ADC_MULT_12dB   1.936171
 
 bool adc_init(sens_sar_st *sens_reg, rtc_reg_st *rtc_reg, gpio_pin_t pin, const attenuation_et atten); // Initializes the adc channel
 void adc_read_config(volatile u32 *adc_reg, const gpio_pin_t pin);                                     // You should not call this function...
