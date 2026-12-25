@@ -22,7 +22,7 @@ struct uart_reg_config { // TODO - I need to know what else to define
     u8 parity_bits;
 };
 
-typedef struct uart_reg {
+typedef struct {
     volatile u32 FIFO;           // 0x0000
     volatile u32 INT_RAW;        // 0x0004
     volatile u32 INT_ST;         // 0x0008

@@ -23,11 +23,7 @@ typedef enum : u8 {
     CLK_COUNT,
 } clk_mode_et;
 
-const u32 INPUT_FREQ[CLK_COUNT + 1] = {
-    0x4C4B400, // 80 milion
-    0x10B0760, // 17.5 milion
-    0x2625A00  // 40 milion
-};
+extern const u32 INPUT_FREQ[CLK_COUNT];
 
 typedef struct {
     volatile u32       CORE_1_CONTROL_O;          // 0x0000

@@ -21,7 +21,7 @@ typedef enum : u8 {
     TIMER_CH_1,
     TIMER_CH_2,
     TIMER_CH_3,
-    TIMER_CH_TIMER_COUNT,
+    TIMER_CH_COUNT,
 } timer_ch_et;
 
 typedef enum : u8 {
@@ -64,7 +64,7 @@ struct timer {
 };
 
 typedef struct {
-    struct channel     CH[9];        // 0x0000 - 0x009C
+    struct channel     CH[8];        // 0x0000 - 0x009C
     struct timer       TIMER[4];     // 0x00A0 - 0x00BC
     volatile u32       INT_RAW;      // 0x00C0
     volatile u32       INT_ST;       // 0x00C4
@@ -91,6 +91,7 @@ typedef struct {
 
 #define LEDC_OVF_CNT_CH0_INT_RAW 12
 
+#define LEDC_TIMERx_RST     23
 #define LEDC_TIMERx_PARA_UP 25
 
 #define LEDC_PARA_UP_CHn 4

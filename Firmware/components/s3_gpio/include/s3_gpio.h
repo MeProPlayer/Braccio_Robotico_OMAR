@@ -9,7 +9,6 @@ typedef enum : u8 {
     REG_INPUT,
     REG_OUTPUT,
     REG_COUNT,
-    REG_OUTPUT,
 } reg_type_et;
 
 typedef enum : u8 {
@@ -70,6 +69,13 @@ typedef struct {
 #define GPIO_FUNCx_OUT_SEL 0
 #define GPIO_FUNCx_OEN_SEL 10
 
+typedef struct {
+    volatile u32 PIN_CTRL;
+    volatile u32 GPIO_CONF[NUM_PINS + 1];
+} io_mux_reg_st;
+
+#define IO_MUX ((io_mux_reg_st *)(0x60009000))
+
 void gpio_init(gpio_reg_st *reg, io_mux_reg_st *io_reg, const reg_type_et rtype, gpio_pin_t pin);  // Set the pin to either input or output
 void gpio_digital_write(gpio_reg_st *reg, gpio_pin_t pin, const state_et pstate);                  // Writes a digital output to the pin
 void gpio_digital_toggle(gpio_reg_st *reg, gpio_pin_t pin);                                        // Toggles the digital state of the pin
@@ -87,13 +93,6 @@ state_et gpio_digital_read(gpio_reg_st *reg, gpio_pin_t pin);                   
  * • Configure RTC_IO_TOUCH/RTC_PADn_FUN_SEL to 0, to enable analog function 0.
  * • Write 1 to RTC_GPIO_ENABLE_W1TC, to clear output enable.
  */
-
-typedef struct {
-    volatile u32 PIN_CTRL;
-    volatile u32 GPIO_CONF[NUM_PINS + 1];
-} io_mux_reg_st;
-
-#define IO_MUX ((io_mux_reg_st *)(0x60009000))
 
 #define IO_MUX_FUN_IE  9
 #define IO_MUX_MCU_SEL 12

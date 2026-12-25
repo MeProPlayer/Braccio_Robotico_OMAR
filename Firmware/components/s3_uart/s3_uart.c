@@ -4,7 +4,14 @@
 
 // TODO - FINISH THE BAUDRATE SECTION IN THE CONFIG FUNCTION AND THE RX ENABLE page 942
 
-bool uart_init(struct uart_reg *reg) {
+const u32 INPUT_FREQ[CLK_COUNT] = { // termporary fix
+    0x0000000,
+    0x4C4B400, // 80 milion
+    0x10B0760, // 17.5 milion
+    0x2625A00  // 40 milion
+};
+
+bool uart_init(uart_reg_st *reg) {
     if (!reg)
         return false;
 
@@ -50,7 +57,7 @@ bool uart_init(struct uart_reg *reg) {
     return true;
 }
 
-bool uart_config(struct uart_reg *reg, struct uart_reg_config *reg_conf, const clk_mode_et clk_mode) {
+bool uart_config(uart_reg_st *reg, struct uart_reg_config *reg_conf, const clk_mode_et clk_mode) {
     if (!reg_conf)
         return false;
 
@@ -83,7 +90,7 @@ bool uart_config(struct uart_reg *reg, struct uart_reg_config *reg_conf, const c
     return true;
 }
 
-void uart_enable_tx(struct uart_reg *reg) {
+void uart_enable_tx(uart_reg_st *reg) {
     reg->INT_ENA |= (1U << UART_TXFIFO_EMPTY_INT_ENA);
     reg->FIFO = 'A'; /* writing data to be sent to UART_RXFIFO_RD_BYTE */
     reg->INT_CLR |= (1U << UART_TXFIFO_EMPTY_INT_CLR);
@@ -92,7 +99,7 @@ void uart_enable_tx(struct uart_reg *reg) {
     while(!(reg->INT_RAW & (1U << UART_TXFIFO_EMPTY_INT_RAW))) { /* maybe a vTaskDelay... */ }  
 }
 
-void uart_enable_rx(struct uart_reg *reg, const RX_FIFO_FULL_THR_t rx_threshold) {
+void uart_enable_rx(uart_reg_st *reg, const RX_FIFO_FULL_THR_t rx_threshold) {
     if (rx_threshold > BIN1024 - 1)
         return;
 
@@ -110,11 +117,11 @@ void uart_enable_rx(struct uart_reg *reg, const RX_FIFO_FULL_THR_t rx_threshold)
     reg->INT_CLR |= (1U << UART_RXFIFO_FULL_INT_CLR);
 }
 
-bool uart_check_status(struct uart_reg *reg) {
+bool uart_check_status(uart_reg_st *reg) {
     return (reg->STATUS & 0xFF) > 0;
 }
 
-bool uart_read(struct uart_reg *reg, u8 *data_buff, const u32 len) {
+bool uart_read(uart_reg_st *reg, u8 *data_buff, const u32 len) {
     if (!data_buff)
         return false;
 
@@ -133,7 +140,7 @@ bool uart_read(struct uart_reg *reg, u8 *data_buff, const u32 len) {
     return true;
 }
 
-bool uart_write(struct uart_reg *reg, u8 *data_buff, const u32 len) {
+bool uart_write(uart_reg_st *reg, u8 *data_buff, const u32 len) {
     if (!data_buff)
         return false;
 
